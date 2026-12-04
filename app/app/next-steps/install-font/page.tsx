@@ -32,7 +32,7 @@ export default function InstallFontPage() {
                         Get the variable font file for installation on your devices.
                     </p>
                     <a
-                        href="/fonts/LexiCipher-Variable.ttf"
+                        href="/fonts/LexiCipher-BWGT-VF.ttf"
                         download
                         className="inline-block bg-purple-600 hover:bg-purple-700 text-white px-8 py-4 rounded-lg font-bold text-lg transition-colors"
                     >
