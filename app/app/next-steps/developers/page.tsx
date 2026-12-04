@@ -36,7 +36,7 @@ export default function DevelopersPage() {
                         <pre className="text-green-400 text-sm font-mono whitespace-pre-wrap">{`/* 1. Load the font */
 @font-face {
   font-family: 'LexiCipher';
-  src: url('/fonts/LexiCipher-Variable.ttf') format('truetype');
+  src: url('/fonts/LexiCipher-BWGT-VF.ttf') format('truetype');
   font-weight: 100 900;
 }
 

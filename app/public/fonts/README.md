@@ -1,39 +1,27 @@
-# Font Files Required
+# Fonts served by the site
 
-This directory should contain the OpenDyslexic font files for the application to work correctly.
+| File | What it is | Licence |
+|---|---|---|
+| `OpenDyslexic-Regular.otf`, `OpenDyslexic-Bold.otf` | OpenDyslexic, unmodified | SIL Open Font License 1.1 — see `OpenDyslexic-OFL.txt` |
+| `LexiCipher-BWGT-VF.ttf` | LexiCipher bottom-weight variable font | — |
+| `RobotoFlex-VariableFont.ttf` | Roboto Flex | — |
 
-## Required Files
+## Where the OpenDyslexic files come from
 
-1. `OpenDyslexic-Regular.otf`
-2. `OpenDyslexic-Bold.otf`
+Repository `antijingoist/opendyslexic`, commit
+`1824da5c0e41dc3e13ffc7f3a636dcaf695d61b7`, folder `compiled/`.
 
-## How to Obtain
+| File | Bytes | SHA-256 |
+|---|---|---|
+| `OpenDyslexic-Regular.otf` | 175872 | `32f5840fb2bf844bdabafe372591ddfb9286e98117f5b21950aaf54ea856919a` |
+| `OpenDyslexic-Bold.otf` | 184472 | `5d690ea4c87ccb0d5d5d81487826a395e9b20a6c1d606f1f262c060d2bef4f03` |
 
-### Option 1: Download from OpenDyslexic Official Site
-1. Visit: https://opendyslexic.org/
-2. Download the font package
-3. Extract the `.otf` files and place them in this directory
+To refresh them, download the raw files (not the GitHub page that shows them):
 
-### Option 2: Download from GitHub
-1. Visit: https://github.com/antijingoist/opendyslexic
-2. Navigate to the `compiled` folder
-3. Download `OpenDyslexic-Regular.otf` and `OpenDyslexic-Bold.otf`
-4. Place them in this directory
-
-## License
-
-OpenDyslexic is licensed under the SIL Open Font License (OFL).
-See: https://opendyslexic.org/license
-
-## After Adding Fonts
-
-Once you've added the font files, your directory structure should look like:
-
-```
-app/public/fonts/
-├── README.md
-├── OpenDyslexic-Regular.otf
-└── OpenDyslexic-Bold.otf
+```bash
+curl -L -o OpenDyslexic-Regular.otf https://raw.githubusercontent.com/antijingoist/opendyslexic/1824da5c0e41dc3e13ffc7f3a636dcaf695d61b7/compiled/OpenDyslexic-Regular.otf
+curl -L -o OpenDyslexic-Bold.otf https://raw.githubusercontent.com/antijingoist/opendyslexic/1824da5c0e41dc3e13ffc7f3a636dcaf695d61b7/compiled/OpenDyslexic-Bold.otf
 ```
 
-The fonts will automatically be available at `/fonts/OpenDyslexic-Regular.otf` and `/fonts/OpenDyslexic-Bold.otf` in the application.
+`__tests__/lib/fontAssets.test.ts` fails if any file here is not a real font, or if app
+source references a `/fonts/...` path that does not exist.
