@@ -88,4 +88,4 @@ This dataset is released under [CC BY 4.0](https://creativecommons.org/licenses/
 
 ### 8. Contact
 
-For questions about this dataset or data use agreement, open an issue at [github.com/LexiCipher-org](https://github.com/LexiCipher-org) or contact the maintainers via the repository.
+For questions about this dataset or data use agreement, open an issue at [github.com/LexiCipher-Admin/LexiCipher.org](https://github.com/LexiCipher-Admin/LexiCipher.org/issues) or contact the maintainers via the repository.

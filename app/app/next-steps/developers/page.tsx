@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { GITHUB_REPO_URL } from '@/lib/siteLinks';
 
 export const metadata = {
     title: 'For Developers | LexiCipher',
@@ -150,7 +151,7 @@ export default function DevelopersPage() {
                         LexiCipher is open source. View the code, report issues, or contribute on GitHub.
                     </p>
                     <a
-                        href="https://github.com/lexicipher/lexicipher-org"
+                        href={GITHUB_REPO_URL}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-block bg-gray-900 hover:bg-gray-800 text-white px-8 py-4 rounded-lg font-bold text-lg transition-colors"
