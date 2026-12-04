@@ -3,7 +3,7 @@
 | File | What it is | Licence |
 |---|---|---|
 | `OpenDyslexic-Regular.otf`, `OpenDyslexic-Bold.otf` | OpenDyslexic, unmodified | SIL Open Font License 1.1 — see `OpenDyslexic-OFL.txt` |
-| `LexiCipher-BWGT-VF.ttf` | LexiCipher bottom-weight variable font; a copy of `fonts/output/LexiCipher-BWGT-VF.ttf` at the repo root | — |
+| `LexiCipher-BWGT-VF.ttf` | LexiCipher bottom-weight variable font | — |
 | `RobotoFlex-VariableFont.ttf` | Roboto Flex | — |
 
 ## Where the OpenDyslexic files come from
