@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { GITHUB_REPO_URL } from "@/lib/siteLinks";
 
 export default function Footer() {
     const currentYear = new Date().getFullYear();
@@ -31,7 +32,7 @@ export default function Footer() {
                         Accessibility
                     </Link>
                     <a
-                        href="https://github.com/lexicipher/lexicipher-org"
+                        href={GITHUB_REPO_URL}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="text-gray-600 hover:text-blue-600 hover:underline text-sm"

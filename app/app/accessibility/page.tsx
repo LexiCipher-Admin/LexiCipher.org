@@ -1,3 +1,5 @@
+import { GITHUB_ISSUES_URL } from "@/lib/siteLinks";
+
 export default function AccessibilityStatement() {
   return (
     <main className="max-w-3xl mx-auto px-6 py-12">
@@ -136,7 +138,7 @@ export default function AccessibilityStatement() {
           <li>
             <strong>GitHub Issues:</strong> Report accessibility issues on our{" "}
             <a
-              href="https://github.com/lexicipher/lexicipher-org/issues"
+              href={GITHUB_ISSUES_URL}
               className="text-blue-600 hover:underline"
               target="_blank"
               rel="noopener noreferrer"
