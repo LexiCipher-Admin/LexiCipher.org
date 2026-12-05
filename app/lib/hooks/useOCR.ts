@@ -18,6 +18,16 @@ export interface OCRResult {
     }>;
 }
 
+interface LooseOCRData {
+    text: string;
+    confidence: number;
+    paragraphs?: Array<{
+        lines?: Array<{
+            words?: OCRResult['words'];
+        }>;
+    }>;
+}
+
 export function useOCR() {
     const [isProcessing, setIsProcessing] = useState(false);
     const [progress, setProgress] = useState<OCRProgress>({ status: '', progress: 0 });
@@ -62,8 +72,9 @@ export function useOCR() {
 
             const { data } = await workerRef.current.recognize(imageData);
 
-            // Cast to any to handle Tesseract.js output structure variations
-            const ocrData = data as any;
+            // Tesseract.js output structure varies between versions; read it through
+            // a loose shape rather than the library's Page type
+            const ocrData = data as unknown as LooseOCRData;
 
             // Extract words from paragraphs/lines structure
             const words: OCRResult['words'] = [];

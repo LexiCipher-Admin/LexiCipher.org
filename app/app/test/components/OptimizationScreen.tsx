@@ -225,7 +225,7 @@ export default function OptimizationScreen({
               </>
             ) : (
               <p>
-                Since no factors showed significant effects, we'll use neutral settings.
+                Since no factors showed significant effects, we&apos;ll use neutral settings.
                 You can skip to your results.
               </p>
             )}

@@ -46,6 +46,7 @@ const MOCK_SESSION: Session = {
   id: 'sess-001',
   phase: 'results',
   startedAt: new Date().toISOString(),
+  updatedAt: new Date().toISOString(),
   setup: {
     ageGroup: 'adult',
     readingLevel: '8th',
@@ -53,7 +54,9 @@ const MOCK_SESSION: Session = {
     completedAt: new Date().toISOString(),
   },
   doeMatrix: [],
-  responses: [],
+  currentTestIndex: 0,
+  doeResponses: [],
+  optimizationResponses: [],
   doeResults: BASE_DOE_RESULTS,
 };
 
