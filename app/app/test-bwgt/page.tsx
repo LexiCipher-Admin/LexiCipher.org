@@ -8,6 +8,7 @@
  */
 
 import React from 'react';
+import Link from 'next/link';
 import { useBWGT } from '@/lib/hooks/useBWGT';
 import { ReadingPassage, ReadingPassagePreview } from '@/components/ReadingPassage';
 
@@ -296,12 +297,12 @@ export default function TestBWGTPage() {
 
                 {/* Back Link */}
                 <div className="mt-8 text-center">
-                    <a
+                    <Link
                         href="/"
                         className="text-blue-600 hover:text-blue-800 underline"
                     >
                         ← Back to Home
-                    </a>
+                    </Link>
                 </div>
             </div>
         </div>

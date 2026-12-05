@@ -49,6 +49,7 @@ const MOCK_SESSION: Session = {
   id: 'test-session-id',
   phase: 'results',
   startedAt: new Date(Date.now() - 60_000).toISOString(), // 1 min ago
+  updatedAt: new Date().toISOString(),
   setup: {
     ageGroup: 'adult',
     readingLevel: '8th',
@@ -56,7 +57,9 @@ const MOCK_SESSION: Session = {
     completedAt: new Date().toISOString(),
   },
   doeMatrix: [],
-  responses: [],
+  currentTestIndex: 0,
+  doeResponses: [],
+  optimizationResponses: [],
   doeResults: {
     effects: {
       letterSpacing: 1.2,
@@ -77,11 +80,11 @@ const MOCK_SESSION: Session = {
 // ---------------------------------------------------------------------------
 
 describe('ResearchOptIn', () => {
-  let onDownloadFont: ReturnType<typeof vi.fn>;
+  let onDownloadFont: ReturnType<typeof vi.fn<() => void>>;
 
   beforeEach(() => {
     vi.clearAllMocks();
-    onDownloadFont = vi.fn();
+    onDownloadFont = vi.fn<() => void>();
   });
 
   it('renders the download button and an unchecked checkbox', () => {
