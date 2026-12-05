@@ -7,6 +7,7 @@
  *   - session prop absent  → plain download button, no ResearchOptIn
  *   - significantFactors=[] → "None" info box text rendered
  *   - optimizationResult present → "Your Optimal Settings" section rendered
+ *   - "Share my results" button rendered in the download section
  *
  * ResearchOptIn is stubbed to avoid crypto API and fetch dependencies.
  *
@@ -127,5 +128,27 @@ describe('ResultsScreen', () => {
       />
     );
     expect(screen.getByText(/Your Optimal Settings/i)).toBeInTheDocument();
+  });
+
+  it('renders the "Share my results" button with or without a session', () => {
+    const { unmount } = render(
+      <ResultsScreen
+        doeResults={BASE_DOE_RESULTS}
+        session={MOCK_SESSION}
+        onDownloadFont={vi.fn()}
+        onStartOver={vi.fn()}
+      />
+    );
+    expect(screen.getByRole('button', { name: /Share my results/i })).toBeInTheDocument();
+    unmount();
+
+    render(
+      <ResultsScreen
+        doeResults={BASE_DOE_RESULTS}
+        onDownloadFont={vi.fn()}
+        onStartOver={vi.fn()}
+      />
+    );
+    expect(screen.getByRole('button', { name: /Share my results/i })).toBeInTheDocument();
   });
 });

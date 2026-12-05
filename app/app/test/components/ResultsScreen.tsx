@@ -3,6 +3,7 @@
 import { DOEResults, OptimizationResult, Session } from '@/lib/types/session';
 import { normalizedToCSS, describeNormalizedParams, NormalizedParams } from '@/lib/doe/bayesianOptimizer';
 import ResearchOptIn from '@/components/ResearchOptIn';
+import ShareResultsButton from '@/components/ShareResultsButton';
 
 interface ResultsScreenProps {
   doeResults: DOEResults;
@@ -261,6 +262,7 @@ export default function ResultsScreen({
             ⬇️ Download All Files
           </button>
         )}
+        <ShareResultsButton />
         <p className="text-xs text-blue-200 mt-4">
           Free for personal use. Based on OpenDyslexic (open source).
         </p>
