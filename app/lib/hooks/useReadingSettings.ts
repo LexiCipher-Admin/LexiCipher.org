@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 
 // localStorage key
 const SETTINGS_KEY = 'lexicipher-reading-settings';
@@ -61,6 +61,11 @@ export function loadReadingSettings(): ReadingSettings | null {
  * Save settings to localStorage
  */
 export function saveReadingSettings(settings: ReadingSettings): void {
+  writeReadingSettings(settings);
+  invalidateSnapshot();
+}
+
+function writeReadingSettings(settings: ReadingSettings): void {
   if (typeof window === 'undefined') return;
   
   try {
@@ -78,6 +83,11 @@ export function saveReadingSettings(settings: ReadingSettings): void {
  * Clear saved settings
  */
 export function clearReadingSettings(): void {
+  removeReadingSettings();
+  invalidateSnapshot();
+}
+
+function removeReadingSettings(): void {
   if (typeof window === 'undefined') return;
   localStorage.removeItem(SETTINGS_KEY);
 }
@@ -90,38 +100,93 @@ export function hasCompletedTest(): boolean {
   return settings?.source === 'test';
 }
 
+// ---------------------------------------------------------------------------
+// Store behind the hook
+//
+// The settings live in localStorage, which React cannot see. The hook reads
+// them through useSyncExternalStore: the server (and the first client render,
+// while hydrating) gets SERVER_SNAPSHOT, and the browser gets what is saved.
+// ---------------------------------------------------------------------------
+
+interface SettingsSnapshot {
+  settings: ReadingSettings;
+  isLoaded: boolean;
+  /** Whether the settings came from the reading test when they were loaded or saved. */
+  fromTest: boolean;
+}
+
+const SERVER_SNAPSHOT: SettingsSnapshot = {
+  settings: DEFAULT_SETTINGS,
+  isLoaded: false,
+  fromTest: false,
+};
+
+let snapshot: SettingsSnapshot | null = null;
+const listeners = new Set<() => void>();
+
+function emit(): void {
+  for (const listener of listeners) listener();
+}
+
+/** Forget what is held in memory so the next read comes from localStorage. */
+function invalidateSnapshot(): void {
+  snapshot = null;
+  emit();
+}
+
+function setSnapshot(next: SettingsSnapshot): void {
+  snapshot = next;
+  emit();
+}
+
+function getSnapshot(): SettingsSnapshot {
+  if (!snapshot) {
+    const saved = loadReadingSettings();
+    snapshot = {
+      settings: saved ?? DEFAULT_SETTINGS,
+      isLoaded: true,
+      fromTest: saved?.source === 'test',
+    };
+  }
+  return snapshot;
+}
+
+function getServerSnapshot(): SettingsSnapshot {
+  return SERVER_SNAPSHOT;
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+    // Nothing is showing the settings any more: read storage again next time.
+    if (listeners.size === 0) snapshot = null;
+  };
+}
+
 /**
  * React hook for managing reading settings
  */
 export function useReadingSettings() {
-  const [settings, setSettings] = useState<ReadingSettings>(DEFAULT_SETTINGS);
-  const [isLoaded, setIsLoaded] = useState(false);
-  const [fromTest, setFromTest] = useState(false);
-
-  // Load settings on mount
-  useEffect(() => {
-    const saved = loadReadingSettings();
-    if (saved) {
-      setSettings(saved);
-      setFromTest(saved.source === 'test');
-    }
-    setIsLoaded(true);
-  }, []);
+  const { settings, isLoaded, fromTest } = useSyncExternalStore(
+    subscribe,
+    getSnapshot,
+    getServerSnapshot
+  );
 
   // Update a single setting
   const updateSetting = useCallback(<K extends keyof ReadingSettings>(
     key: K,
     value: ReadingSettings[K]
   ) => {
-    setSettings(prev => {
-      const updated = {
-        ...prev,
-        [key]: value,
-        source: 'manual' as const, // Mark as manually adjusted
-      };
-      saveReadingSettings(updated);
-      return updated;
-    });
+    const current = getSnapshot();
+    const updated: ReadingSettings = {
+      ...current.settings,
+      [key]: value,
+      source: 'manual', // Mark as manually adjusted
+    };
+    writeReadingSettings(updated);
+    setSnapshot({ ...current, settings: updated });
   }, []);
 
   // Save all settings at once (e.g., from test results)
@@ -130,16 +195,14 @@ export function useReadingSettings() {
       ...DEFAULT_SETTINGS,
       ...newSettings,
     };
-    setSettings(merged);
-    setFromTest(merged.source === 'test');
-    saveReadingSettings(merged);
+    writeReadingSettings(merged);
+    setSnapshot({ settings: merged, isLoaded: true, fromTest: merged.source === 'test' });
   }, []);
 
   // Reset to defaults
   const resetSettings = useCallback(() => {
-    setSettings(DEFAULT_SETTINGS);
-    setFromTest(false);
-    clearReadingSettings();
+    removeReadingSettings();
+    setSnapshot({ settings: DEFAULT_SETTINGS, isLoaded: true, fromTest: false });
   }, []);
 
   return {

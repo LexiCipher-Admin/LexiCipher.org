@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useSyncExternalStore } from 'react';
 import {
   Session,
   SetupData,
@@ -30,28 +30,74 @@ import OptimizationScreen from './components/OptimizationScreen';
 import ResultsScreen from './components/ResultsScreen';
 import BreakScreen from './components/BreakScreen';
 
-type Phase = 'loading' | 'resume-prompt' | 'setup' | 'calibration' | 'baseline' | 'testing' | 'break' | 'optimization' | 'results';
+type Phase = 'resume-prompt' | 'setup' | 'calibration' | 'baseline' | 'testing' | 'break' | 'optimization' | 'results';
+
+// The saved session lives in localStorage, so the test can only start in the
+// browser. The server render (and the first client render, while hydrating)
+// shows the loading state; after that TestFlow mounts and reads storage.
+const subscribeToNothing = () => () => {};
+const getIsBrowser = () => true;
+const getIsBrowserOnServer = () => false;
 
 export default function TestPage() {
-  const [phase, setPhase] = useState<Phase>('loading');
-  const [session, setSession] = useState<Session | null>(null);
+  const isBrowser = useSyncExternalStore(subscribeToNothing, getIsBrowser, getIsBrowserOnServer);
+
+  return (
+    <main className="min-h-screen bg-cream py-8">
+      <div className="container mx-auto px-4">
+        {isBrowser ? (
+          <TestFlow />
+        ) : (
+          <div className="text-center py-20">
+            <div className="text-2xl text-gray-600">Loading...</div>
+          </div>
+        )}
+      </div>
+    </main>
+  );
+}
+
+interface InitialState {
+  phase: Phase;
+  session: Session | null;
+}
+
+/** Where the test starts: the resume prompt if a session is saved, otherwise a new session. */
+function getInitialState(): InitialState {
+  if (canResumeSession()) {
+    return { phase: 'resume-prompt', session: null };
+  }
+  return { phase: 'setup', session: createNewSession() };
+}
+
+function TestFlow() {
+  const [initial] = useState(getInitialState);
+  const [phase, setPhase] = useState<Phase>(initial.phase);
+  const [session, setSession] = useState<Session | null>(initial.session);
   const [currentPassage, setCurrentPassage] = useState<Passage | null>(null);
   const [showBaseline, setShowBaseline] = useState(true);
 
-  // Initialize session on mount
+  // Save the session created at start-up
   useEffect(() => {
-    if (canResumeSession()) {
-      setPhase('resume-prompt');
-    } else {
-      startNewSession();
+    if (initial.session) {
+      saveSession(initial.session);
     }
-  }, []);
+  }, [initial]);
 
   const startNewSession = () => {
     const newSession = createNewSession();
     setSession(newSession);
     saveSession(newSession);
     setPhase('setup');
+  };
+
+  const loadCurrentTest = (sess: Session) => {
+    if (sess.doeMatrix && sess.currentTestIndex < sess.doeMatrix.length) {
+      const currentRun = sess.doeMatrix[sess.currentTestIndex];
+      const passage = getPassageById(currentRun.passageId);
+      setCurrentPassage(passage || null);
+      setShowBaseline(true);
+    }
   };
 
   const resumeSession = () => {
@@ -75,15 +121,6 @@ export default function TestPage() {
       startNewSession();
     }
   };
-
-  const loadCurrentTest = useCallback((sess: Session) => {
-    if (sess.doeMatrix && sess.currentTestIndex < sess.doeMatrix.length) {
-      const currentRun = sess.doeMatrix[sess.currentTestIndex];
-      const passage = getPassageById(currentRun.passageId);
-      setCurrentPassage(passage || null);
-      setShowBaseline(true);
-    }
-  }, []);
 
   // Setup handlers
   const handleSetupComplete = (setupData: SetupData) => {
@@ -263,8 +300,7 @@ export default function TestPage() {
 
   // Render based on phase
   return (
-    <main className="min-h-screen bg-cream py-8">
-      <div className="container mx-auto px-4">
+    <>
         {/* Progress bar (show during active phases) */}
         {['calibration', 'baseline', 'testing'].includes(phase) && session && (
           <div className="mb-8 max-w-2xl mx-auto">
@@ -273,13 +309,6 @@ export default function TestPage() {
               total={16}
               phase={phase === 'baseline' ? 'testing' : phase as 'setup' | 'calibration' | 'testing' | 'results'}
             />
-          </div>
-        )}
-
-        {/* Loading state */}
-        {phase === 'loading' && (
-          <div className="text-center py-20">
-            <div className="text-2xl text-gray-600">Loading...</div>
           </div>
         )}
 
@@ -486,7 +515,6 @@ export default function TestPage() {
             onStartOver={handleStartOver}
           />
         )}
-      </div>
-    </main>
+    </>
   );
 }

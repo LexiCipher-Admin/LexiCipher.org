@@ -52,7 +52,7 @@ export default function LexiViewPage() {
         } catch (err) {
             console.error('Failed to copy:', err);
         }
-    }, [result?.text]);
+    }, [result]);
 
     // Don't render controls until settings are loaded
     if (!isLoaded) {

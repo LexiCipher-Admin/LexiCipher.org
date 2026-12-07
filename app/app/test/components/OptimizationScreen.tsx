@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Session, BayesianRun, Rating, saveSession } from '@/lib/types/session';
 import { Passage } from '@/lib/passages/passageBank';
 import {
@@ -37,65 +37,78 @@ const REFERENCE_CSS = {
   maxWidth: '65ch',
 };
 
+/** Pick a passage at random, preferring ones not yet used in fine-tuning. */
+function pickPassage(session: Session, passages: Passage[]): Passage {
+  const usedIds = session.bayesianRuns?.map(r => r.passageId) || [];
+  const available = passages.filter(p => !usedIds.includes(p.id));
+  const pool = available.length > 0 ? available : passages;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+interface InitialState {
+  bayesianState: BayesianState | null;
+  currentParams: NormalizedParams | null;
+  currentPassage: Passage | null;
+  showIntro: boolean;
+}
+
+/**
+ * State the screen starts in: the intro for a fresh session, or the next
+ * comparison when the session already has fine-tuning runs.
+ *
+ * Read once, when the screen mounts: the session must already have its
+ * doeResults by then. The test page only shows this screen once it does.
+ */
+function getInitialState(session: Session, passages: Passage[]): InitialState {
+  if (!session.doeResults) {
+    return { bayesianState: null, currentParams: null, currentPassage: null, showIntro: true };
+  }
+
+  const state = initializeBayesianState(
+    session.doeResults.significantFactors,
+    session.doeResults.effects,
+    MAX_OPTIMIZATION_RUNS
+  );
+
+  // Fresh start
+  if (!session.bayesianRuns || session.bayesianRuns.length === 0) {
+    return { bayesianState: state, currentParams: null, currentPassage: null, showIntro: true };
+  }
+
+  // Resuming: replay observations
+  let updatedState = state;
+  for (const run of session.bayesianRuns) {
+    if (run.rating !== undefined) {
+      updatedState = addObservation(updatedState, run.params, run.rating);
+    }
+  }
+
+  // If there are incomplete runs, continue from there
+  if (shouldContinueOptimization(updatedState)) {
+    return {
+      bayesianState: updatedState,
+      currentParams: getNextPoint(updatedState),
+      currentPassage: pickPassage(session, passages),
+      showIntro: false,
+    };
+  }
+  return { bayesianState: updatedState, currentParams: null, currentPassage: null, showIntro: false };
+}
+
 export default function OptimizationScreen({
   session,
   onUpdate,
   onComplete,
   passages
 }: OptimizationScreenProps) {
-  const [bayesianState, setBayesianState] = useState<BayesianState | null>(null);
-  const [currentParams, setCurrentParams] = useState<NormalizedParams | null>(null);
-  const [currentPassage, setCurrentPassage] = useState<Passage | null>(null);
-  const [viewStartTime, setViewStartTime] = useState<number>(Date.now());
-  const [showIntro, setShowIntro] = useState(true);
-
-  // Initialize Bayesian state on mount
-  useEffect(() => {
-    if (!session.doeResults) return;
-
-    // Initialize from existing bayesian runs if resuming
-    if (session.bayesianRuns && session.bayesianRuns.length > 0) {
-      const state = initializeBayesianState(
-        session.doeResults.significantFactors,
-        session.doeResults.effects,
-        MAX_OPTIMIZATION_RUNS
-      );
-
-      // Replay observations
-      let updatedState = state;
-      for (const run of session.bayesianRuns) {
-        if (run.rating !== undefined) {
-          updatedState = addObservation(updatedState, run.params, run.rating);
-        }
-      }
-
-      setBayesianState(updatedState);
-
-      // If there are incomplete runs, continue from there
-      if (shouldContinueOptimization(updatedState)) {
-        const nextParams = getNextPoint(updatedState);
-        setCurrentParams(nextParams);
-        selectRandomPassage();
-      }
-      setShowIntro(false);
-    } else {
-      // Fresh start
-      const state = initializeBayesianState(
-        session.doeResults.significantFactors,
-        session.doeResults.effects,
-        MAX_OPTIMIZATION_RUNS
-      );
-      setBayesianState(state);
-    }
-  }, [session.doeResults]);
+  const [initial] = useState(() => getInitialState(session, passages));
+  const [bayesianState, setBayesianState] = useState<BayesianState | null>(initial.bayesianState);
+  const [currentParams, setCurrentParams] = useState<NormalizedParams | null>(initial.currentParams);
+  const [currentPassage, setCurrentPassage] = useState<Passage | null>(initial.currentPassage);
+  const [showIntro, setShowIntro] = useState(initial.showIntro);
 
   const selectRandomPassage = () => {
-    const usedIds = session.bayesianRuns?.map(r => r.passageId) || [];
-    const available = passages.filter(p => !usedIds.includes(p.id));
-    const pool = available.length > 0 ? available : passages;
-    const passage = pool[Math.floor(Math.random() * pool.length)];
-    setCurrentPassage(passage);
-    setViewStartTime(Date.now());
+    setCurrentPassage(pickPassage(session, passages));
   };
 
   const handleStartOptimization = () => {
